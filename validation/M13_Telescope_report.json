@@ -1,0 +1,446 @@
+{
+  "version": "4.0",
+  "source_type": "fits",
+  "frames_found": 40,
+  "frames_used": 40,
+  "shape": [
+    3008,
+    3008
+  ],
+  "disk_cube_bytes": 1447690240,
+  "options": {
+    "stack": "Sigma-clipped mean",
+    "sigma": 3.5,
+    "align": true,
+    "rotation": false,
+    "reject_trails": true,
+    "gradient": true,
+    "ai_strength": 0.65,
+    "color": "Monochrome (lower disk use)",
+    "scale": "Auto detect",
+    "dark_includes_bias": true,
+    "flat_calibrated": false,
+    "single_trail": false,
+    "temp_dir": null
+  },
+  "calibration": [
+    "BIAS: multiplied by 65535 (inferred; confirm units)",
+    "DARK: multiplied by 65535 (inferred; confirm units)",
+    "FLAT: multiplied by 65535 (inferred; confirm units)",
+    "FLAT: normalized; 0.000% invalid response pixels masked.",
+    "DARK subtraction; dark assumed to include bias.",
+    "Bayer RGGB: calibrated CFA before float bilinear demosaicing."
+  ],
+  "warnings": [
+    "Verify master types, exposure, gain, temperature, units and whether dark/flat are bias corrected. Auto-scale is only a heuristic.",
+    "Gradient correction can remove real diffuse astronomical emission. Unenhanced calibrated stack is exported separately.",
+    "CNN was trained on simulated data only. Enhanced output is for visual use, not photometry; inspect faint stars."
+  ],
+  "registration": [
+    {
+      "frame": "M13/2026-06-23_02-58-16__-10.00_60.00s_0000.fits",
+      "dx": 0.0,
+      "dy": 0.0,
+      "response": 1.0,
+      "rotation_deg": 0.0,
+      "status": "Used (reference)"
+    },
+    {
+      "dx": 0.43301936984062195,
+      "dy": -2.189237117767334,
+      "response": 0.9784945704193115,
+      "rotation_deg": 0.0,
+      "status": "Used",
+      "frame": "M13/2026-06-23_02-59-17__-10.00_60.00s_0001.fits"
+    },
+    {
+      "dx": 0.5739967226982117,
+      "dy": -5.313188076019287,
+      "response": 0.9893292303466796,
+      "rotation_deg": 0.0,
+      "status": "Used",
+      "frame": "M13/2026-06-23_03-00-18__-10.00_60.00s_0002.fits"
+    },
+    {
+      "dx": 0.4048069417476654,
+      "dy": -4.309276103973389,
+      "response": 0.987865661315918,
+      "rotation_deg": 0.0,
+      "status": "Used",
+      "frame": "M13/2026-06-23_03-01-18__-10.00_60.00s_0003.fits"
+    },
+    {
+      "dx": -0.5534355044364929,
+      "dy": -0.2546262741088867,
+      "response": 0.9809864472045898,
+      "rotation_deg": 0.0,
+      "status": "Used",
+      "frame": "M13/2026-06-23_03-02-19__-9.90_60.00s_0004.fits"
+    },
+    {
+      "dx": -0.5383718609809875,
+      "dy": 0.8068076372146606,
+      "response": 0.979362692993164,
+      "rotation_deg": 0.0,
+      "status": "Used",
+      "frame": "M13/2026-06-23_03-03-19__-9.90_60.00s_0005.fits"
+    },
+    {
+      "dx": 0.9306959509849548,
+      "dy": -2.477382183074951,
+      "response": 0.9766241347045899,
+      "rotation_deg": 0.0,
+      "status": "Used",
+      "frame": "M13/2026-06-23_03-04-20__-9.90_60.00s_0006.fits"
+    },
+    {
+      "dx": 1.7367730140686035,
+      "dy": -5.747494697570801,
+      "response": 0.9934948957824707,
+      "rotation_deg": 0.0,
+      "status": "Used",
+      "frame": "M13/2026-06-23_03-05-21__-10.00_60.00s_0007.fits"
+    },
+    {
+      "dx": 0.42448487877845764,
+      "dy": -5.547938346862793,
+      "response": 0.991102440826416,
+      "rotation_deg": 0.0,
+      "status": "Used",
+      "frame": "M13/2026-06-23_03-06-21__-10.00_60.00s_0008.fits"
+    },
+    {
+      "dx": -0.6201711297035217,
+      "dy": -2.031620979309082,
+      "response": 0.9848422954101562,
+      "rotation_deg": 0.0,
+      "status": "Used",
+      "frame": "M13/2026-06-23_03-07-22__-10.00_60.00s_0009.fits"
+    },
+    {
+      "dx": -0.3366781771183014,
+      "dy": -0.01779271848499775,
+      "response": 0.9819556603240966,
+      "rotation_deg": 0.0,
+      "status": "Used",
+      "frame": "M13/2026-06-23_03-08-23__-10.00_60.00s_0010.fits"
+    },
+    {
+      "dx": 1.7744818925857544,
+      "dy": -2.290611982345581,
+      "response": 0.986178752166748,
+      "rotation_deg": 0.0,
+      "status": "Used",
+      "frame": "M13/2026-06-23_03-09-23__-10.00_60.00s_0011.fits"
+    },
+    {
+      "dx": 2.9890480041503906,
+      "dy": -5.144404888153076,
+      "response": 0.9831105633850098,
+      "rotation_deg": 0.0,
+      "status": "Used",
+      "frame": "M13/2026-06-23_03-10-24__-10.00_60.00s_0012.fits"
+    },
+    {
+      "dx": 1.982640266418457,
+      "dy": -2.0626087188720703,
+      "response": 1.0139313485717774,
+      "rotation_deg": 0.0,
+      "status": "Used",
+      "frame": "M13/2026-06-23_03-11-24__-10.00_60.00s_0013.fits"
+    },
+    {
+      "dx": 1.8443717956542969,
+      "dy": 1.5245486497879028,
+      "response": 0.9999751279296875,
+      "rotation_deg": 0.0,
+      "status": "Used",
+      "frame": "M13/2026-06-23_03-12-25__-10.00_60.00s_0014.fits"
+    },
+    {
+      "dx": 2.0894851684570312,
+      "dy": 2.557661771774292,
+      "response": 0.9845409658813477,
+      "rotation_deg": 0.0,
+      "status": "Used",
+      "frame": "M13/2026-06-23_03-13-26__-10.00_60.00s_0015.fits"
+    },
+    {
+      "dx": 1.7288185358047485,
+      "dy": 1.2146533727645874,
+      "response": 1.0002939312744141,
+      "rotation_deg": 0.0,
+      "status": "Used",
+      "frame": "M13/2026-06-23_03-14-26__-10.00_60.00s_0016.fits"
+    },
+    {
+      "dx": -0.32614248991012573,
+      "dy": 1.4243084192276,
+      "response": 1.006817715576172,
+      "rotation_deg": 0.0,
+      "status": "Used",
+      "frame": "M13/2026-06-23_03-15-27__-10.00_60.00s_0017.fits"
+    },
+    {
+      "dx": -1.8702362775802612,
+      "dy": 4.611295223236084,
+      "response": 1.014133533996582,
+      "rotation_deg": 0.0,
+      "status": "Used",
+      "frame": "M13/2026-06-23_03-16-27__-9.90_60.00s_0018.fits"
+    },
+    {
+      "dx": -1.7386360168457031,
+      "dy": 6.7541303634643555,
+      "response": 0.9851668439941407,
+      "rotation_deg": 0.0,
+      "status": "Used",
+      "frame": "M13/2026-06-23_03-17-28__-9.90_60.00s_0019.fits"
+    },
+    {
+      "dx": -1.0064512491226196,
+      "dy": 5.885124206542969,
+      "response": 1.0039778908081054,
+      "rotation_deg": 0.0,
+      "status": "Used",
+      "frame": "M13/2026-06-23_03-18-29__-10.00_60.00s_0020.fits"
+    },
+    {
+      "dx": 0.06424817442893982,
+      "dy": 2.3839848041534424,
+      "response": 0.9883172805175782,
+      "rotation_deg": 0.0,
+      "status": "Used",
+      "frame": "M13/2026-06-23_03-19-29__-10.00_60.00s_0021.fits"
+    },
+    {
+      "dx": -0.4678189158439636,
+      "dy": 1.447304129600525,
+      "response": 0.9935667494888306,
+      "rotation_deg": 0.0,
+      "status": "Used",
+      "frame": "M13/2026-06-23_03-20-30__-10.00_60.00s_0022.fits"
+    },
+    {
+      "dx": -1.720552682876587,
+      "dy": 4.74298095703125,
+      "response": 0.9861268049926758,
+      "rotation_deg": 0.0,
+      "status": "Used",
+      "frame": "M13/2026-06-23_03-21-31__-9.90_60.00s_0023.fits"
+    },
+    {
+      "dx": -1.150949478149414,
+      "dy": 6.060972213745117,
+      "response": 1.0022203546142578,
+      "rotation_deg": 0.0,
+      "status": "Used",
+      "frame": "M13/2026-06-23_03-22-31__-10.00_60.00s_0024.fits"
+    },
+    {
+      "dx": 0.1292446106672287,
+      "dy": 4.705410957336426,
+      "response": 1.005772890625,
+      "rotation_deg": 0.0,
+      "status": "Used",
+      "frame": "M13/2026-06-23_03-23-32__-10.00_60.00s_0025.fits"
+    },
+    {
+      "dx": 0.10719765722751617,
+      "dy": 3.17329478263855,
+      "response": 0.9843449485778809,
+      "rotation_deg": 0.0,
+      "status": "Used",
+      "frame": "M13/2026-06-23_03-24-33__-10.00_60.00s_0026.fits"
+    },
+    {
+      "dx": -0.9205715656280518,
+      "dy": 5.436742782592773,
+      "response": 1.0202872877807616,
+      "rotation_deg": 0.0,
+      "status": "Used",
+      "frame": "M13/2026-06-23_03-25-33__-10.00_60.00s_0027.fits"
+    },
+    {
+      "dx": -1.8134721517562866,
+      "dy": 11.479467391967773,
+      "response": 0.9963578391113281,
+      "rotation_deg": 0.0,
+      "status": "Used",
+      "frame": "M13/2026-06-23_03-26-34__-10.00_60.00s_0028.fits"
+    },
+    {
+      "dx": -2.924427032470703,
+      "dy": 14.886809349060059,
+      "response": 0.983322462463379,
+      "rotation_deg": 0.0,
+      "status": "Used",
+      "frame": "M13/2026-06-23_03-27-34__-10.00_60.00s_0029.fits"
+    },
+    {
+      "dx": -3.9787933826446533,
+      "dy": 13.147093772888184,
+      "response": 0.9989354285583496,
+      "rotation_deg": 0.0,
+      "status": "Used",
+      "frame": "M13/2026-06-23_03-28-35__-10.00_60.00s_0030.fits"
+    },
+    {
+      "dx": -5.093507289886475,
+      "dy": 11.339158058166504,
+      "response": 0.9583388037109375,
+      "rotation_deg": 0.0,
+      "status": "Used",
+      "frame": "M13/2026-06-23_03-29-36__-10.00_60.00s_0031.fits"
+    },
+    {
+      "dx": -6.306680202484131,
+      "dy": 15.112608909606934,
+      "response": 0.9900781185302734,
+      "rotation_deg": 0.0,
+      "status": "Used",
+      "frame": "M13/2026-06-23_03-30-37__-9.90_60.00s_0032.fits"
+    },
+    {
+      "dx": -6.79288387298584,
+      "dy": 18.77207374572754,
+      "response": 0.9940825023193359,
+      "rotation_deg": 0.0,
+      "status": "Used",
+      "frame": "M13/2026-06-23_03-31-37__-10.00_60.00s_0033.fits"
+    },
+    {
+      "dx": -6.834263324737549,
+      "dy": 20.270734786987305,
+      "response": 0.9856676015014648,
+      "rotation_deg": 0.0,
+      "status": "Used",
+      "frame": "M13/2026-06-23_03-32-38__-10.00_60.00s_0034.fits"
+    },
+    {
+      "dx": -6.07855224609375,
+      "dy": 16.827722549438477,
+      "response": 1.0112692484130859,
+      "rotation_deg": 0.0,
+      "status": "Used",
+      "frame": "M13/2026-06-23_03-33-39__-10.00_60.00s_0035.fits"
+    },
+    {
+      "dx": -5.0866827964782715,
+      "dy": 14.145735740661621,
+      "response": 0.9781931539306641,
+      "rotation_deg": 0.0,
+      "status": "Used",
+      "frame": "M13/2026-06-23_03-34-40__-9.90_60.00s_0036.fits"
+    },
+    {
+      "dx": -5.204022407531738,
+      "dy": 16.49266815185547,
+      "response": 0.9793710807800293,
+      "rotation_deg": 0.0,
+      "status": "Used",
+      "frame": "M13/2026-06-23_03-35-40__-10.00_60.00s_0037.fits"
+    },
+    {
+      "dx": -5.022423267364502,
+      "dy": 17.833341598510742,
+      "response": 0.9714703973999024,
+      "rotation_deg": 0.0,
+      "status": "Used",
+      "frame": "M13/2026-06-23_03-36-41__-10.00_60.00s_0038.fits"
+    },
+    {
+      "dx": -4.09061861038208,
+      "dy": 17.306028366088867,
+      "response": 0.9791132760620117,
+      "rotation_deg": 0.0,
+      "status": "Used",
+      "frame": "M13/2026-06-23_03-37-42__-10.00_60.00s_0039.fits"
+    }
+  ],
+  "trail_candidates": [
+    {
+      "frame": "M13/2026-06-23_03-29-36__-10.00_60.00s_0031.fits",
+      "x1": 881,
+      "y1": 917,
+      "x2": 2328,
+      "y2": 2527,
+      "coverage": 0.987
+    },
+    {
+      "frame": "M13/2026-06-23_03-29-36__-10.00_60.00s_0031.fits",
+      "x1": 1441,
+      "y1": 1549,
+      "x2": 2725,
+      "y2": 2975,
+      "coverage": 0.983
+    },
+    {
+      "frame": "M13/2026-06-23_03-29-36__-10.00_60.00s_0031.fits",
+      "x1": 72,
+      "y1": 3,
+      "x2": 1275,
+      "y2": 1342,
+      "coverage": 0.99
+    },
+    {
+      "frame": "M13/2026-06-23_03-29-36__-10.00_60.00s_0031.fits",
+      "x1": 391,
+      "y1": 1690,
+      "x2": 1552,
+      "y2": 2981,
+      "coverage": 0.993
+    },
+    {
+      "frame": "M13/2026-06-23_03-29-36__-10.00_60.00s_0031.fits",
+      "x1": 6,
+      "y1": 1251,
+      "x2": 890,
+      "y2": 2235,
+      "coverage": 1.0
+    }
+  ],
+  "trail_masked_frame_pixels": 146605,
+  "stacking": {
+    "rejected_samples": 2052947,
+    "finite_samples": 360553063,
+    "tile_rows": 16
+  },
+  "quality": {
+    "background_roi_y_x_size": [
+      240,
+      587,
+      96
+    ],
+    "stars_measured": 24,
+    "measurements": {
+      "Calibrated first": {
+        "background_median": 280.48114013671875,
+        "background_rms": 33.979154969321954,
+        "aperture_snr_proxy": 170.96272965193603,
+        "median_star_flux": 40664.18359375
+      },
+      "Calibrated stack": {
+        "background_median": 273.8337097167969,
+        "background_rms": 5.036736206903331,
+        "aperture_snr_proxy": 1045.942385165207,
+        "median_star_flux": 36876.951171875
+      },
+      "Background-corrected": {
+        "background_median": 280.4972686767578,
+        "background_rms": 5.038500402542571,
+        "aperture_snr_proxy": 1045.6053949041016,
+        "median_star_flux": 36877.982421875
+      },
+      "Enhanced": {
+        "background_median": 280.24037170410156,
+        "background_rms": 3.022850061472123,
+        "aperture_snr_proxy": 1743.525819844913,
+        "median_star_flux": 36892.919921875
+      }
+    },
+    "median_absolute_star_flux_change_percent": 0.01914627915918876,
+    "note": "Same background ROI; plane-detrended 1.4826 x MAD. Aperture SNR is a background-limited proxy (ignores shot noise, correlated pixels and gain). Not a calibrated scientific SNR. Star-flux comparison uses fixed positions and a local annulus."
+  },
+  "model": "Bundled 4-layer residual CNN trained on synthetic astronomy patches"
+}

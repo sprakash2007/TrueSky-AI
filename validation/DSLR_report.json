@@ -1,0 +1,90 @@
+{
+  "version": "4.0",
+  "source_type": "photo",
+  "frames_found": 1,
+  "frames_used": 1,
+  "shape": [
+    3456,
+    5184,
+    3
+  ],
+  "disk_cube_bytes": 214990848,
+  "options": {
+    "stack": "Sigma-clipped mean",
+    "sigma": 3.5,
+    "align": false,
+    "rotation": false,
+    "reject_trails": false,
+    "gradient": true,
+    "ai_strength": 0.65,
+    "color": "Automatic color",
+    "scale": "Auto detect",
+    "dark_includes_bias": true,
+    "flat_calibrated": false,
+    "single_trail": false,
+    "temp_dir": null
+  },
+  "calibration": [
+    "No BIAS/DARK subtraction.",
+    "No FLAT correction."
+  ],
+  "warnings": [
+    "Rendered photographs may be nonlinear/compressed; metrics are relative, not photometry. Native RAW is demosaiced by LibRaw if supported.",
+    "Gradient correction can remove real diffuse astronomical emission. Unenhanced calibrated stack is exported separately.",
+    "CNN was trained on simulated data only. Enhanced output is for visual use, not photometry; inspect faint stars."
+  ],
+  "registration": [
+    {
+      "frame": "Milkyway_nightsky_longexposure_photography_(1)_01.jpg",
+      "dx": 0.0,
+      "dy": 0.0,
+      "response": 1.0,
+      "rotation_deg": 0.0,
+      "status": "Used (reference)"
+    }
+  ],
+  "trail_candidates": [],
+  "trail_masked_frame_pixels": 0,
+  "stacking": {
+    "rejected_samples": 0,
+    "finite_samples": 0,
+    "tile_rows": 48
+  },
+  "quality": {
+    "background_roi_y_x_size": [
+      276,
+      4673,
+      96
+    ],
+    "stars_measured": 24,
+    "measurements": {
+      "Calibrated first": {
+        "background_median": 16.502601623535156,
+        "background_rms": 1.624957703892045,
+        "aperture_snr_proxy": 64.8492958801828,
+        "median_star_flux": 737.6415405273438
+      },
+      "Calibrated stack": {
+        "background_median": 16.502601623535156,
+        "background_rms": 1.624957703892045,
+        "aperture_snr_proxy": 64.8492958801828,
+        "median_star_flux": 737.6415405273438
+      },
+      "Background-corrected": {
+        "background_median": 32.392295837402344,
+        "background_rms": 1.6335058568117642,
+        "aperture_snr_proxy": 64.54453839115605,
+        "median_star_flux": 738.0371704101562
+      },
+      "Enhanced": {
+        "background_median": 32.36238479614258,
+        "background_rms": 1.0946520132053401,
+        "aperture_snr_proxy": 97.34779864015688,
+        "median_star_flux": 745.9337463378906
+      }
+    },
+    "median_absolute_star_flux_change_percent": 1.2188554517546566,
+    "note": "Same background ROI; plane-detrended 1.4826 x MAD. Aperture SNR is a background-limited proxy (ignores shot noise, correlated pixels and gain). Not a calibrated scientific SNR. Star-flux comparison uses fixed positions and a local annulus."
+  },
+  "model": "Bundled 4-layer residual CNN trained on synthetic astronomy patches"
+}

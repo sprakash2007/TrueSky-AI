@@ -1,0 +1,267 @@
+{
+  "input": "Milkyway_nightsky_longexposure_photography_(1)_01.webp",
+  "input_shape": [
+    1365,
+    2048,
+    3
+  ],
+  "same_display_levels": [
+    16.0,
+    107.25679779052734
+  ],
+  "input_note": "2048 x 1365 WebP copy, not full-resolution JPEG. Comparisons within same copy. V4.0.1 engine, bundled ONNX weights, CPU inference.",
+  "results": [
+    {
+      "configuration": "balanced_65",
+      "gradient": true,
+      "ai_strength": 0.65,
+      "rms_before": 0.8053694625976809,
+      "rms_after": 0.8167235163828259,
+      "overall_rms_reduction_pct": -1.4097944250981431,
+      "cnn_rms_reduction_pct": 0.001065328409721733,
+      "snr_proxy_before": 11.600188705947499,
+      "snr_proxy_after": 11.806231158529723,
+      "flux_drift_pct": 9.719367377929755e-05,
+      "stars_measured": 24,
+      "background_median_before": 17.0,
+      "background_median_after": 32.085580825805664,
+      "broad_brightness_spread_original": 39.94118118286133,
+      "broad_brightness_spread_enhanced": 3.76544189453125,
+      "broad_brightness_change_rms": 13.367383003234863,
+      "seconds": 0.6695901730000173,
+      "quality": {
+        "background_roi_y_x_size": [
+          109,
+          1555,
+          96
+        ],
+        "stars_measured": 24,
+        "measurements": {
+          "Calibrated first": {
+            "background_median": 17.0,
+            "background_rms": 0.8053694625976809,
+            "aperture_snr_proxy": 11.600188705947499,
+            "median_star_flux": 65.39706420898438
+          },
+          "Calibrated stack": {
+            "background_median": 17.0,
+            "background_rms": 0.8053694625976809,
+            "aperture_snr_proxy": 11.600188705947499,
+            "median_star_flux": 65.39706420898438
+          },
+          "Background-corrected": {
+            "background_median": 32.0855827331543,
+            "background_rms": 0.8167322172631678,
+            "aperture_snr_proxy": 11.806168103995077,
+            "median_star_flux": 67.49734497070312
+          },
+          "Enhanced": {
+            "background_median": 32.085580825805664,
+            "background_rms": 0.8167235163828259,
+            "aperture_snr_proxy": 11.806231158529723,
+            "median_star_flux": 67.49698638916016
+          }
+        },
+        "median_absolute_star_flux_change_percent": 9.719367377929755e-05,
+        "note": "Same background ROI; plane-detrended 1.4826 x MAD. Aperture SNR is a background-limited proxy (ignores shot noise, correlated pixels and gain). Not a calibrated scientific SNR. Star-flux comparison uses fixed positions and a local annulus."
+      }
+    },
+    {
+      "configuration": "no_gradient_35",
+      "gradient": false,
+      "ai_strength": 0.35,
+      "rms_before": 0.8053694625976809,
+      "rms_after": 0.8053694621665035,
+      "overall_rms_reduction_pct": 5.3537840827289074e-08,
+      "cnn_rms_reduction_pct": 5.3537840827289074e-08,
+      "snr_proxy_before": 11.600188705947499,
+      "snr_proxy_after": 11.600188712157989,
+      "flux_drift_pct": 0.0,
+      "stars_measured": 24,
+      "background_median_before": 17.0,
+      "background_median_after": 17.0,
+      "broad_brightness_spread_original": 39.94118118286133,
+      "broad_brightness_spread_enhanced": 39.94118118286133,
+      "broad_brightness_change_rms": 1.3757065175923344e-07,
+      "seconds": 0.46140343800004757,
+      "quality": {
+        "background_roi_y_x_size": [
+          109,
+          1555,
+          96
+        ],
+        "stars_measured": 24,
+        "measurements": {
+          "Calibrated first": {
+            "background_median": 17.0,
+            "background_rms": 0.8053694625976809,
+            "aperture_snr_proxy": 11.600188705947499,
+            "median_star_flux": 65.39706420898438
+          },
+          "Calibrated stack": {
+            "background_median": 17.0,
+            "background_rms": 0.8053694625976809,
+            "aperture_snr_proxy": 11.600188705947499,
+            "median_star_flux": 65.39706420898438
+          },
+          "Background-corrected": {
+            "background_median": 17.0,
+            "background_rms": 0.8053694625976809,
+            "aperture_snr_proxy": 11.600188705947499,
+            "median_star_flux": 65.39706420898438
+          },
+          "Enhanced": {
+            "background_median": 17.0,
+            "background_rms": 0.8053694621665035,
+            "aperture_snr_proxy": 11.600188712157989,
+            "median_star_flux": 65.39706420898438
+          }
+        },
+        "median_absolute_star_flux_change_percent": 0.0,
+        "note": "Same background ROI; plane-detrended 1.4826 x MAD. Aperture SNR is a background-limited proxy (ignores shot noise, correlated pixels and gain). Not a calibrated scientific SNR. Star-flux comparison uses fixed positions and a local annulus."
+      }
+    },
+    {
+      "configuration": "no_gradient_50",
+      "gradient": false,
+      "ai_strength": 0.5,
+      "rms_before": 0.8053694625976809,
+      "rms_after": 0.8053694622373244,
+      "overall_rms_reduction_pct": 4.4744252747364044e-08,
+      "cnn_rms_reduction_pct": 4.4744252747364044e-08,
+      "snr_proxy_before": 11.600188705947499,
+      "snr_proxy_after": 11.600188711137916,
+      "flux_drift_pct": 0.0,
+      "stars_measured": 24,
+      "background_median_before": 17.0,
+      "background_median_after": 17.0,
+      "broad_brightness_spread_original": 39.94118118286133,
+      "broad_brightness_spread_enhanced": 39.94118118286133,
+      "broad_brightness_change_rms": 1.7264046903164854e-07,
+      "seconds": 0.505172927999979,
+      "quality": {
+        "background_roi_y_x_size": [
+          109,
+          1555,
+          96
+        ],
+        "stars_measured": 24,
+        "measurements": {
+          "Calibrated first": {
+            "background_median": 17.0,
+            "background_rms": 0.8053694625976809,
+            "aperture_snr_proxy": 11.600188705947499,
+            "median_star_flux": 65.39706420898438
+          },
+          "Calibrated stack": {
+            "background_median": 17.0,
+            "background_rms": 0.8053694625976809,
+            "aperture_snr_proxy": 11.600188705947499,
+            "median_star_flux": 65.39706420898438
+          },
+          "Background-corrected": {
+            "background_median": 17.0,
+            "background_rms": 0.8053694625976809,
+            "aperture_snr_proxy": 11.600188705947499,
+            "median_star_flux": 65.39706420898438
+          },
+          "Enhanced": {
+            "background_median": 17.0,
+            "background_rms": 0.8053694622373244,
+            "aperture_snr_proxy": 11.600188711137916,
+            "median_star_flux": 65.39706420898438
+          }
+        },
+        "median_absolute_star_flux_change_percent": 0.0,
+        "note": "Same background ROI; plane-detrended 1.4826 x MAD. Aperture SNR is a background-limited proxy (ignores shot noise, correlated pixels and gain). Not a calibrated scientific SNR. Star-flux comparison uses fixed positions and a local annulus."
+      }
+    },
+    {
+      "configuration": "no_gradient_65",
+      "gradient": false,
+      "ai_strength": 0.65,
+      "rms_before": 0.8053694625976809,
+      "rms_after": 0.8053694623520715,
+      "overall_rms_reduction_pct": 3.04964942188235e-08,
+      "cnn_rms_reduction_pct": 3.04964942188235e-08,
+      "snr_proxy_before": 11.600188705947499,
+      "snr_proxy_after": 11.60018870948515,
+      "flux_drift_pct": 0.0,
+      "stars_measured": 24,
+      "background_median_before": 17.0,
+      "background_median_after": 17.0,
+      "broad_brightness_spread_original": 39.94118118286133,
+      "broad_brightness_spread_enhanced": 39.94118118286133,
+      "broad_brightness_change_rms": 2.7255495638200955e-07,
+      "seconds": 0.5364306280000051,
+      "quality": {
+        "background_roi_y_x_size": [
+          109,
+          1555,
+          96
+        ],
+        "stars_measured": 24,
+        "measurements": {
+          "Calibrated first": {
+            "background_median": 17.0,
+            "background_rms": 0.8053694625976809,
+            "aperture_snr_proxy": 11.600188705947499,
+            "median_star_flux": 65.39706420898438
+          },
+          "Calibrated stack": {
+            "background_median": 17.0,
+            "background_rms": 0.8053694625976809,
+            "aperture_snr_proxy": 11.600188705947499,
+            "median_star_flux": 65.39706420898438
+          },
+          "Background-corrected": {
+            "background_median": 17.0,
+            "background_rms": 0.8053694625976809,
+            "aperture_snr_proxy": 11.600188705947499,
+            "median_star_flux": 65.39706420898438
+          },
+          "Enhanced": {
+            "background_median": 17.0,
+            "background_rms": 0.8053694623520715,
+            "aperture_snr_proxy": 11.60018870948515,
+            "median_star_flux": 65.39706420898438
+          }
+        },
+        "median_absolute_star_flux_change_percent": 0.0,
+        "note": "Same background ROI; plane-detrended 1.4826 x MAD. Aperture SNR is a background-limited proxy (ignores shot noise, correlated pixels and gain). Not a calibrated scientific SNR. Star-flux comparison uses fixed positions and a local annulus."
+      }
+    }
+  ],
+  "experimental_noise_normalization": {
+    "note": "Experimental local ROI noise normalization, not built into released V4.0.1; fixed reference apertures and ROI, no gradient correction. Compressed uploaded WebP only.",
+    "results": [
+      {
+        "strength": 0.35,
+        "normalization_sigma": 0.8053694625976809,
+        "background_rms_after": 0.8076357143580707,
+        "rms_reduction_pct": -0.2813928098390983,
+        "median_star_flux_change_pct": 1.1493575131957157,
+        "stars_measured": 24,
+        "pixel_change_rms": 0.1092967763543129
+      },
+      {
+        "strength": 0.5,
+        "normalization_sigma": 0.8053694625976809,
+        "background_rms_after": 0.8104263353514304,
+        "rms_reduction_pct": -0.6278947723494133,
+        "median_star_flux_change_pct": 1.641923171262756,
+        "stars_measured": 24,
+        "pixel_change_rms": 0.15613816678524017
+      },
+      {
+        "strength": 0.65,
+        "normalization_sigma": 0.8053694625976809,
+        "background_rms_after": 0.8097788684156563,
+        "rms_reduction_pct": -0.5475009946060094,
+        "median_star_flux_change_pct": 2.6227165045163843,
+        "stars_measured": 24,
+        "pixel_change_rms": 0.2029796540737152
+      }
+    ]
+  }
+}
