@@ -80,18 +80,20 @@ def render_panel(result):
         return
     with st.expander("Night-sky visual finish · adjust your final image", expanded=True):
         st.caption("A separate photographic finish. Your calibrated stack, AI result and linear FITS exports are not changed. Adjustments affect the display only.")
-        source = st.radio("Visual source", ["Calibrated stack", "AI enhanced"], horizontal=True, key="ts_finish_source")
+        natural = bool(result.get("photo_depth"))
+        prefix = "ts_photo_finish_" if natural else "ts_finish_"
+        source = st.radio("Visual source", ["AI enhanced", "Calibrated stack"] if natural else ["Calibrated stack", "AI enhanced"], horizontal=True, key=prefix+"source")
         original = views["stack" if source == "Calibrated stack" else "enhanced"]
         is_fits = result.get("report", {}).get("source_type") == "fits"
         left, right = st.columns(2)
         with left:
-            balance = st.slider("Neutralize color cast", 0, 100, 25 if is_fits else 65, key="ts_finish_balance") if original.ndim == 3 else 0
-            gradient = st.slider("Reduce broad light pollution", 0, 100, 0 if is_fits else 30, key="ts_finish_gradient", help="Visual-only. Can suppress real extended nebulae; keep at zero for scientific inspection.")
-            noise = st.slider("Gentle noise reduction", 0, 100, 35 if is_fits else 45, key="ts_finish_noise", help="Edge-aware smoothing; faint stars can still be affected.")
+            balance = st.slider("Neutralize color cast", 0, 100, 10 if natural else (25 if is_fits else 65), key=prefix+"balance") if original.ndim == 3 else 0
+            gradient = st.slider("Reduce broad light pollution", 0, 100, 0 if natural or is_fits else 30, key=prefix+"gradient", help="Visual-only. Can suppress real extended nebulae; keep at zero for scientific inspection.")
+            noise = st.slider("Gentle noise reduction", 0, 100, 0 if natural else (35 if is_fits else 45), key=prefix+"noise", help="Edge-aware smoothing; faint stars can still be affected.")
         with right:
-            contrast = st.slider("Darken sky / contrast", 0.7, 2.4, 1.20 if is_fits else 1.55, 0.05, key="ts_finish_contrast")
-            exposure = st.slider("Brightness (stops)", -1.0, 1.0, 0.0, 0.1, key="ts_finish_exposure")
-            saturation = st.slider("Color saturation", 0.0, 1.5, 1.0, 0.05, key="ts_finish_saturation") if original.ndim == 3 else 1.0
+            contrast = st.slider("Darken sky / contrast", 0.7, 2.4, 1.05 if natural else (1.20 if is_fits else 1.55), 0.05, key=prefix+"contrast")
+            exposure = st.slider("Brightness (stops)", -1.0, 1.0, 0.0, 0.1, key=prefix+"exposure")
+            saturation = st.slider("Color saturation", 0.0, 1.5, 1.0, 0.05, key=prefix+"saturation") if original.ndim == 3 else 1.0
         try:
             finished = finish_preview(original, balance/100, gradient/100, noise/100, contrast, exposure, saturation)
             a,b = st.columns(2)
@@ -100,7 +102,7 @@ def render_panel(result):
             encoded = cv2.cvtColor(finished, cv2.COLOR_RGB2BGR) if finished.ndim == 3 else finished
             ok, png = cv2.imencode(".png", encoded)
             if ok:
-                st.download_button("Download visual finish PNG", png.tobytes(), "TrueSky_night_sky_visual.png", "image/png", key="ts_finish_download")
+                st.download_button("Download visual finish PNG", png.tobytes(), "TrueSky_night_sky_visual.png", "image/png", key=prefix+"download")
             st.caption(f"Display-size PNG: {finished.shape[1]} × {finished.shape[0]} px. Use the existing Download results tab for full-resolution products. No foreground wires or other objects are fabricated or removed.")
         except Exception as exc:
             st.warning("Visual finish unavailable; the original results remain available. " + str(exc))
