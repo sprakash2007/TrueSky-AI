@@ -2,6 +2,7 @@
 from dataclasses import replace
 from pathlib import Path
 import zipfile
+import importlib.util
 import cv2
 import numpy as np
 
@@ -54,8 +55,43 @@ def natural_png(a, depth):
     if not ok: raise RuntimeError('PNG export failed.')
     return buf.tobytes()
 
+def raw_available():
+    try:
+        return importlib.util.find_spec('rawpy') is not None
+    except (ImportError, ValueError):
+        return False
+
+
+def validate_upload_names(engine, names, archived=False):
+    if archived and len(set(names)) != len(names):
+        raise ValueError('ZIP contains duplicate LIGHT file paths. Rename the duplicate entries or rebuild the ZIP so every image has a unique path.')
+    if any(Path(n).suffix.lower() in engine.RAW_EXT for n in names) and not raw_available():
+        raise ValueError('Native camera RAW is unavailable on this installation. Convert camera RAW to 16-bit TIFF, or use an installation with rawpy.')
+
+
+def preflight(engine,z,files):
+    """Check archive metadata before decoding pixels or clearing existing results."""
+    if z is not None:
+        try:
+            names = engine.zip_members(z)
+        except zipfile.BadZipFile as exc:
+            raise ValueError('Invalid or incomplete ZIP archive. Recreate the ZIP and upload it again.') from exc
+    else:
+        names = [f.name for f in files]
+        if not names:
+            raise ValueError('Upload at least one LIGHT image.')
+        if len(names) > engine.MAX_FRAMES:
+            raise ValueError(f'Maximum {engine.MAX_FRAMES} LIGHT frames per run.')
+    validate_upload_names(engine,names,z is not None)
+
+
 def process_input(engine,z,files,masters,headers,opts,preset,progress=None):
     names,records=engine.iter_uploads(z,files)
+    try:
+        validate_upload_names(engine,names,z is not None)
+    except Exception:
+        records.close()
+        raise
     is_photo=len(names)==1 and Path(names[0]).suffix.lower() in engine.IMAGE_EXT
     if opts.color==AUTO_COLOR:
         opts=replace(opts,color=MONO if all(Path(n).suffix.lower() in engine.FITS_EXT for n in names) else 'Automatic color')
@@ -105,6 +141,16 @@ def patch_app(source):
     ]
     for old,new in changes:
         if source.count(old)!=1: raise RuntimeError('Photo adapter: unexpected original release source.')
+        source=source.replace(old,new,1)
+    # Validate uploads before releasing previous successful results. Hide unavailable RAW
+    # extensions from the individual picker; archives receive an explicit validation error.
+    extra = [
+        ("types=[x[1:] for x in sorted(e.FITS_EXT|e.IMAGE_EXT|e.RAW_EXT)]", "types=[x[1:] for x in sorted(e.FITS_EXT|e.IMAGE_EXT|(e.RAW_EXT if pq.raw_available() else set()))]"),
+        ("st.caption('FITS, JPEG, PNG, TIFF, BMP. Native camera RAW needs optional rawpy; otherwise export to 16-bit TIFF. Up to 500 MB per file.')", "st.caption('FITS, JPEG, PNG, TIFF, BMP. '+('Native camera RAW enabled (camera support varies). ' if pq.raw_available() else 'Native camera RAW unavailable; export to 16-bit TIFF. ')+'Up to 500 MB per file; processing capacity depends on available memory and temporary disk.')"),
+        ("if run:\n    st.session_state.pop('v4_result',None)", "if run:\n    try:\n        pq.preflight(e,z,files)\n    except (ValueError, OSError, e.zipfile.BadZipFile) as exc:\n        st.session_state['v4_error']=(str(exc), 'Upload validation; existing results retained.')\n        run=False\n\nif run:\n    st.session_state.pop('v4_result',None)"),
+    ]
+    for old,new in extra:
+        if source.count(old)!=1: raise RuntimeError('Upload guard: unexpected original release source.')
         source=source.replace(old,new,1)
     compile(source,'app.py','exec')
     return source
