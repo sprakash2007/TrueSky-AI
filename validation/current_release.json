@@ -1,0 +1,80 @@
+{
+  "application": "TrueSky AI",
+  "date": "2026-12-13",
+  "repository": "https://github.com/sprakash2007/TrueSky-AI",
+  "public_application": "https://truesky-ai.streamlit.app/",
+  "tested_runtime_revision": "017c0906b394dcc03ca9ebd928e628aeba5337c6",
+  "runtime_git_blobs": {
+    "app.py": "57a56d58380b89ea1ad40a8e88fca744455da587",
+    "photo_quality.py": "79fdbb0d3e3b2f00a21379ec3e47b9c2591fda55",
+    "visual_finish.py": "0dd677e4463aca83f98a1c800a0de8ba3983aba6",
+    "capacity_guard.py": "ddb0fe2e38d6b6c8cadfe5f3c6dff45fb25e6c0e",
+    ".streamlit/config.toml": "b4c7a642b9f9ee069480002ea48765ca66ee149d",
+    "requirements.txt": "06326f6796d80a0f9eb71db3db560617fc5539cc",
+    "TrueSky_AI_GitHub_Ready.zip": "a104b13d7ee7a19b6b3b6f7feb49b052f953e002"
+  },
+  "tests": [
+    {
+      "name": "Three-round release qualification after upload validation fix",
+      "run": "https://github.com/sprakash2007/TrueSky-AI/actions/runs/49131108973",
+      "revision": "b00985a5e4baf70ddd287b8d51d6f634e44eaa52",
+      "environment": "isolated GitHub Actions",
+      "status": "pass",
+      "rounds": 3,
+      "compatibility_passed_per_round": 566,
+      "compatibility_failed_per_round": 0,
+      "native_raw_skipped_per_round": 9,
+      "browser_passed": 12
+    },
+    {
+      "name": "Public application end-to-end",
+      "run": "https://github.com/sprakash2007/TrueSky-AI/actions/runs/49132114252",
+      "environment": "independent browser accessing public Streamlit URL",
+      "status": "pass",
+      "scope": "Confirmed automatic photo profile and 500 MB UI label; small synthetic photo upload, processing and PNG download before the final capacity-guard publication."
+    },
+    {
+      "name": "Final capacity and compatibility qualification",
+      "run": "https://github.com/sprakash2007/TrueSky-AI/actions/runs/49132029580",
+      "revision": "017c0906b394dcc03ca9ebd928e628aeba5337c6",
+      "environment": "isolated GitHub Actions",
+      "status": "partial",
+      "compatibility_passed": 566,
+      "compatibility_failed": 0,
+      "native_raw_skipped": 9,
+      "core_and_natural_photo": "pass",
+      "capacity_guard": "pass",
+      "ordinary_browser_passed": 4,
+      "exact_500_mib": {
+        "bytes": 524288000,
+        "status": "rejected"
+      }
+    },
+    {
+      "name": "Decimal 500 MB upload qualification",
+      "run": "https://github.com/sprakash2007/TrueSky-AI/actions/runs/49132544182",
+      "revision": "d89ef2696ad3dee9248146c029838886519b953b",
+      "environment": "isolated browser and local Streamlit server in GitHub Actions",
+      "status": "pass",
+      "archive_bytes": 500000000,
+      "http_upload_status": 204,
+      "scope": "Small synthetic image plus inert padding; exact-size ZIP upload, process, and PNG export. Not a production-host or high-resolution processing test."
+    },
+    {
+      "name": "M13-scale stress test",
+      "environment": "local array-pipeline test",
+      "status": "pass",
+      "report": "stress_m13_scale_result.json",
+      "scope": "40 synthetic 3008 x 3008 exposures derived from a previously supplied processed M13 stack; not original raw exposures."
+    }
+  ],
+  "limitations": [
+    "Public browser repeat after final capacity-guard publication not verified.",
+    "Full-size public-host upload not verified; 500 MiB isolated browser transfer rejected.",
+    "Nine native camera RAW format cases skipped; use TIFF on hosted installation.",
+    "Performance on real observational data varies; synthetic denoising and background RMS do not establish science-grade recovery accuracy.",
+    "No claim of zero bugs or universal resource capacity."
+  ],
+  "notes": "Documentation update only after the tested runtime revision. Original archive, model, scientific engine, application URL and 500 MB configuration preserved."
+}
+
