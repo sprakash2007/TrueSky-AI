@@ -60,7 +60,8 @@ jobs:
                       print('IFRAMES',page.locator('iframe').count(),flush=True)
                       print('BODY_HTML',page.locator('body').inner_html()[:1500],flush=True)
                   assert app is not None, 'Public UI did not render in any browser frame'
-                  assert app.get_by_text('Automatic · recommended',exact=True).count(), 'Latest revision marker unavailable'
+                  app.get_by_text('Automatic: preserve exposure/color',exact=False).wait_for(timeout=30000)
+                  print('PUBLIC_500MB_MARKER', '500MB per file' in app.locator('body').inner_text(),flush=True)
                   print('PUBLIC_LATEST_UI_PASS',flush=True)
                   with tempfile.TemporaryDirectory() as d:
                       path=Path(d)/'synthetic-sky.jpg'
