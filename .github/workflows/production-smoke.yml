@@ -1,0 +1,81 @@
+name: Original Streamlit production verification
+on:
+  push:
+    branches: [qa-production-smoke-20261213]
+permissions:
+  contents: read
+jobs:
+  live-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install independent test browser
+        run: |
+          python -m pip install playwright numpy pillow astropy
+          python -m playwright install chromium --with-deps
+      - name: Verify current public app with small synthetic observations
+        run: |
+          python -u - <<'PY'
+          import io, json, time, tempfile
+          from pathlib import Path
+          import numpy as np
+          from PIL import Image
+          from astropy.io import fits
+          from playwright.sync_api import sync_playwright, expect
+          url="https://truesky-ai.streamlit.app/"
+          rng=np.random.default_rng(135)
+          y,x=np.indices((160,192)); sky=22+rng.normal(0,2,(160,192))
+          for i in range(24):
+              a,b=rng.uniform(10,180),rng.uniform(10,145)
+              sky+=rng.uniform(12,110)*np.exp(-((x-a)**2+(y-b)**2)/3)
+          p=Path(tempfile.mkdtemp())
+          rgb=np.uint8(np.clip(np.stack([sky*.85,sky,sky*1.2],-1),0,255))
+          Image.fromarray(rgb).save(p/"synthetic-night-sky.jpg",quality=95)
+          fits.PrimaryHDU(sky.astype(np.float32)).writeto(p/"synthetic-sky.fits")
+          results=[]
+          with sync_playwright() as pw:
+              browser=pw.chromium.launch(headless=True,args=["--no-sandbox"])
+              for name in ("synthetic-night-sky.jpg","synthetic-sky.fits"):
+                  page=browser.new_page(accept_downloads=True,viewport={"width":1440,"height":1000})
+                  try:
+                      response=page.goto(url,wait_until="domcontentloaded",timeout=35000)
+                      print("HTTP",response.status if response else None,"URL",page.url,flush=True)
+                      wake=page.get_by_role("button",name="Yes, get this app back up!",exact=False)
+                      if wake.count() and wake.first.is_visible():wake.first.click()
+                      page.get_by_text("Processing workspace",exact=False).first.wait_for(timeout=60000)
+                      expect(page.get_by_text("Automatic · recommended",exact=True)).to_be_visible(timeout=15000)
+                      page.get_by_text("Individual images",exact=True).click()
+                      uploader=page.get_by_test_id("stFileUploader").filter(has_text="Upload one or more images")
+                      expect(uploader).to_be_visible(timeout=20000)
+                      uploader.locator("input[type=file]").set_input_files(str(p/name))
+                      process=page.get_by_role("button",name="Process images",exact=False)
+                      expect(process).to_be_enabled(timeout=20000)
+                      process.click()
+                      page.get_by_text("Completed ·",exact=False).first.wait_for(timeout=45000)
+                      page.get_by_text("Night-sky visual finish",exact=False).first.wait_for(timeout=15000)
+                      if name.endswith(".jpg"):
+                          expect(page.get_by_text("Single rendered photo: native exposure",exact=False)).to_be_visible()
+                      page.get_by_role("tab",name="Download results").click()
+                      page.get_by_role("button",name="Prepare selected download").click()
+                      page.wait_for_timeout(1800)
+                      page.get_by_role("tab",name="Download results").click()
+                      download=page.get_by_role("button",name="Download TrueSky_V4_calibrated_stack.fits",exact=False)
+                      expect(download).to_be_visible(timeout=15000)
+                      with page.expect_download(timeout=15000) as event:download.click()
+                      path=p/(name+".out.fits");event.value.save_as(path)
+                      with fits.open(path) as hdul:assert np.isfinite(hdul[0].data).any()
+                      print("LIVE PASS",name,"upload, process, FITS export, release marker",flush=True)
+                      results.append(True)
+                  except Exception as e:
+                      print("LIVE NOT VERIFIED",name,str(e)[:500],flush=True)
+                      print("PAGE URL",page.url,"TITLE",page.title(),flush=True)
+                      try:print("PAGE TEXT",page.locator("body").inner_text(timeout=5000)[:1000],flush=True)
+                      except:pass
+                      results.append(False)
+                  finally:page.close()
+              browser.close()
+          assert all(results),results
+          PY
