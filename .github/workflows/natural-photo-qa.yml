@@ -1,4 +1,4 @@
-name: Natural photo regression and browser QA
+name: Three independent TrueSky release qualification rounds
 on:
   push:
     branches: [qa-natural-photo-20261213]
@@ -7,8 +7,13 @@ permissions:
 jobs:
   audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        round: [1, 2, 3]
     env:
+      QA_ROUND: ${{ matrix.round }}
       OPENBLAS_NUM_THREADS: "1"
       OMP_NUM_THREADS: "1"
       MKL_NUM_THREADS: "1"
@@ -19,11 +24,198 @@ jobs:
           python-version: "3.12"
       - name: Install dependencies
         run: python -m pip install -r requirements.txt playwright
+      - name: Engine, formats, calibration combinations and public data
+        run: |
+          cat > qa_engine.py <<'PY'
+          import io,itertools,json,os,sys,zipfile,hashlib,urllib.request,time,traceback
+          from pathlib import Path
+          import numpy as np,cv2
+          from astropy.io import fits
+          root=Path.cwd()
+          out=root/"qa-results";out.mkdir(exist_ok=True)
+          data=out/"matrix-inputs";data.mkdir(exist_ok=True)
+          release=out/"release"
+          with zipfile.ZipFile(root/"TrueSky_AI_GitHub_Ready.zip") as z:z.extractall(release)
+          sys.path.insert(0,str(release))
+          import engine as e
+          import visual_finish as vf
+          from self_test import field,run_tests
+          records=[]
+          def check(label,fn):
+              try:
+                  details=fn()
+                  records.append(dict(name=label,status="PASS",details=details))
+                  print("QA PASS",label,str(details)[:450],flush=True)
+              except Exception as exc:
+                  records.append(dict(name=label,status="FAIL",error=str(exc)))
+                  print("QA FAIL",label,repr(exc),flush=True)
+          def skip(label,reason):
+              records.append(dict(name=label,status="SKIP",reason=reason));print("QA SKIP",label,reason,flush=True)
+          def fetch(name,urls):
+              path=data/name
+              for u in urls:
+                  try:
+                      req=urllib.request.Request(u,headers={"User-Agent":"TrueSky-AI-QA/1.0 (public astronomy data interoperability test)"})
+                      with urllib.request.urlopen(req,timeout=25) as r:
+                          raw=r.read(35*1024**2+1)
+                      if len(raw)>35*1024**2:raise ValueError("download over audit cap")
+                      path.write_bytes(raw)
+                      a,h,k=e.decode(raw,name)
+                      print("PUBLIC DATA",name,a.shape,len(raw),u,flush=True)
+                      return path
+                  except Exception as exc:print("DOWNLOAD ERROR",name,str(exc),flush=True)
+              path.unlink(missing_ok=True)
+              return None
+          class Upload(io.BytesIO):
+              def __init__(self,b,name):super().__init__(b);self.name=name
+          def fitbytes(a,h=None):
+              b=io.BytesIO();fits.PrimaryHDU(a,header=h).writeto(b);return b.getvalue()
+          def photo_bytes(a,ext):
+              x=cv2.cvtColor(a,cv2.COLOR_RGB2BGR) if a.ndim==3 else a
+              ok,b=cv2.imencode(ext,x);assert ok
+              return b.tobytes()
+          def process(uploads,opt,masters=(None,None,None),z=None):
+              names,rows=e.iter_uploads(z,uploads)
+              result=e.process(names,rows,masters,opt=opt)
+              assert result.report["frames_used"]>=1 and result.stack.shape==result.enhanced.shape
+              assert np.isfinite(result.stack).any() and np.isfinite(result.enhanced).any()
+              json.dumps(result.report,allow_nan=False)
+              p=e.preview(result.stack,maxdim=1250);p0=p.copy()
+              f=vf.finish_preview(p);assert f.shape==p.shape and f.dtype==np.uint8 and np.array_equal(p,p0)
+              png=e.png_bytes(result.enhanced);assert cv2.imdecode(np.frombuffer(png,np.uint8),-1) is not None
+              return result
+          def verify_fits(r):
+              b=e.fits_bytes(r.stack,r.header,r.report);a,_,_=e.decode(b,"out.fits")
+              assert np.array_equal(a,r.stack,equal_nan=True)
+              b=e.fits_bytes(r.enhanced,r.header,r.report,True);a,_,_=e.decode(b,"enhanced.fits")
+              assert np.array_equal(a,r.enhanced,equal_nan=True)
+          def must_reject(fn,needle):
+              try:fn()
+              except Exception as exc:
+                  assert needle.lower() in str(exc).lower(),str(exc)
+                  return str(exc)
+              raise AssertionError("Invalid input accepted")
+          check("bundled core suite",lambda:run_tests())
+          rng=np.random.default_rng(20261213+int(os.environ["QA_ROUND"]))
+          clean,noisy,_=field(rng,96,96,stars=20,noise=2.,gradient=8.)
+          rgb=np.clip(np.stack([noisy*.85,noisy,noisy*1.3],axis=-1),0,255).astype(np.uint8)
+          h=fits.Header()
+          h["EXPTIME"]=10.
+          fits_frames=[fitbytes((clean+rng.normal(0,2,clean.shape)).astype("float32"),h) for _ in range(3)]
+          photo_frames=[photo_bytes(np.clip(rgb.astype(np.float32)+rng.normal(0,1,rgb.shape),0,255).astype("uint8"),".png") for _ in range(3)]
+          def input_for(kind,route):
+              if kind=="FITS":ext,frames=".fits",fits_frames
+              else:ext,frames=".png",photo_frames
+              files=[Upload(b,"light%d%s"%(i,ext)) for i,b in enumerate(frames)]
+              if route=="individual":return files,None
+              z=io.BytesIO()
+              with zipfile.ZipFile(z,"w",compression=zipfile.ZIP_DEFLATED) as f:
+                  for u in files:f.writestr("lights/"+u.name,u.getvalue())
+                  f.writestr("README.txt","not an image")
+              return [],z
+          # All discrete combinations of file routing, output color, stacking, alignment, trails, and three representative profiles.
+          for kind,route,color,stack,alignment,trails,profile in itertools.product(
+              ("FITS","RGB PNG"),("individual","ZIP"),
+              ("Automatic color","Monochrome (lower disk use)"),("Mean","Median","Sigma-clipped mean"),
+              ("off","translation","rotation"),(False,True),("balanced","scientific","manual")):
+              def task():
+                  files,z=input_for(kind,route)
+                  o=e.Options(color=color,stack=stack,align=alignment!="off",rotation=alignment=="rotation",reject_trails=trails,gradient=profile=="balanced",ai_strength={"balanced":.65,"scientific":0,"manual":.30}[profile])
+                  r=process(files,o,z=z);verify_fits(r)
+                  return {"used":r.report["frames_used"],"shape":r.report["shape"]}
+              check("matrix|"+"/".join(map(str,(kind,route,color,stack,alignment,trails,profile))),task)
+          # Exact named formats and bit depths, all accepted extensions.
+          for ext in sorted(e.IMAGE_EXT):
+              def task():
+                  a=rgb.astype(np.uint16)*257 if ext in (".tif",".tiff") else rgb
+                  r=process([Upload(photo_bytes(a,ext),"sky"+ext)],e.Options(align=False,gradient=True,ai_strength=.65))
+                  verify_fits(r);return r.report["shape"]
+              check("format "+ext,task)
+          for ext in sorted(e.FITS_EXT):
+              def task():
+                  r=process([Upload(fits_frames[0],"sky"+ext)],e.Options(align=False));verify_fits(r);return r.report["shape"]
+              check("format "+ext,task)
+          # Every presence/absence combination of masters; physically consistent synthetic calibration.
+          for presence,scale,includes,flat_cal in itertools.product(itertools.product((False,True),repeat=3),("Auto detect","Already in matching units","Normalized 0-1 to 16-bit ADU"),(False,True),(False,True)):
+              bias,dark,flat=presence
+              label="masters|"+str((presence,scale,includes,flat_cal))
+              def task():
+                  B=np.full((96,96),20,np.float32);D=np.full((96,96),30 if includes else 10,np.float32)
+                  response=np.tile(np.linspace(.8,1.2,96,dtype=np.float32),(96,1))
+                  F=response if flat_cal else response*1000+(B if bias else 0)
+                  factor=65535 if scale=="Normalized 0-1 to 16-bit ADU" else 1
+                  M=[B/factor if bias else None,D/factor if dark else None,(F if flat_cal else F/factor) if flat else None]
+                  opt=e.Options(align=False,gradient=False,ai_strength=0,scale=scale,dark_includes_bias=includes,flat_calibrated=flat_cal)
+                  fn=lambda:process([Upload(fits_frames[0],"light.fits")],opt,tuple(M))
+                  if dark and not includes and not bias:return must_reject(fn,"bias-subtracted dark requires")
+                  r=fn();verify_fits(r);return r.report["calibration"]
+              check(label,task)
+          for p in ("RGGB","BGGR","GBRG","GRBG"):
+              def task():
+                  hh=fits.Header();hh["BAYERPAT"]=p
+                  r=process([Upload(fitbytes(noisy,hh),"bayer.fits")],e.Options(align=False,color="Automatic color",gradient=False))
+                  assert r.stack.ndim==3;verify_fits(r);return r.report["shape"]
+              check("Bayer "+p,task)
+          check("reject corrupt JPG",lambda:must_reject(lambda:e.decode(b"junk","x.jpg"),"decoded"))
+          check("reject empty ZIP",lambda:must_reject(lambda:e.zip_members(io.BytesIO(b"bad")),"zip"))
+          check("reject mismatched dimensions",lambda:must_reject(lambda:process([Upload(photo_bytes(rgb,".png"),"a.png"),Upload(photo_bytes(rgb[:48],".png"),"b.png")],e.Options(align=False)),"share dimensions"))
+          check("reject masters on rendered photo",lambda:must_reject(lambda:process([Upload(photo_frames[0],"x.png")],e.Options(),(np.zeros((96,96),np.float32),None,None)),"matching 2-D"))
+          for ext in sorted(e.RAW_EXT):
+              check("optional RAW dependency "+ext,lambda:must_reject(lambda:e.decode(b"junk","camera"+ext),"optional rawpy"))
+              skip("real native RAW "+ext,"rawpy not a core dependency; real camera-format fixture not available")
+          base="https://data.astropy.org/tutorials/FITS-images/"
+          alt="https://raw.githubusercontent.com/astropy/astropy-data/gh-pages/tutorials/FITS-images/"
+          targets=["HorseHead.fits"]+["M13_blue_%04d.fits"%n for n in range(1,6)]
+          real_fits=[fetch(n,[alt+n,base+n]) for n in targets]
+          for name,path in zip(targets,real_fits):
+              if not path:skip("public telescope "+name,"download unavailable");continue
+              def task():
+                  r=process([Upload(path.read_bytes(),name)],e.Options(align=False));verify_fits(r);return r.report["shape"]
+              check("public telescope "+name,task)
+          if all(real_fits[1:]):
+              for method in ("Mean","Median","Sigma-clipped mean"):
+                  def task():
+                      r=process([Upload(p.read_bytes(),p.name) for p in real_fits[1:]],e.Options(stack=method,gradient=True))
+                      verify_fits(r);return {"used":r.report["frames_used"],"shape":r.report["shape"]}
+                  check("public M13 five real exposures "+method,task)
+          else:skip("public M13 stack","one or more downloads unavailable")
+          photos=[]
+          for name,filename in [("phone.jpg","Night_sky_with_stars.jpg"),("dslr.jpg","Milkyway_nightsky_longexposure_photography_(1)_01.jpg")]:
+              from urllib.parse import quote
+              md=hashlib.md5(filename.encode()).hexdigest()
+              base="https://upload.wikimedia.org/wikipedia/commons/"
+              q=quote(filename)
+              p=fetch(name,[base+"thumb/"+md[0]+"/"+md[:2]+"/"+q+"/960px-"+q,base+md[0]+"/"+md[:2]+"/"+q])
+              if p:
+                  photos.append(p)
+                  def task():
+                      a,_,_=e.decode(p.read_bytes(),p.name)
+                      # For repeatability and public-server memory, use a max 960px copy if original was returned.
+                      scale=min(1,960/max(a.shape[:2]));img=cv2.resize(a,(round(a.shape[1]*scale),round(a.shape[0]*scale)),interpolation=cv2.INTER_AREA).astype("uint8")
+                      b=photo_bytes(img,".jpg");p.write_bytes(b)
+                      r=process([Upload(b,p.name)],e.Options(align=False,gradient=False,ai_strength=.30));verify_fits(r)
+                      return r.report["shape"]
+                  check("public photograph "+name,task)
+              else:skip("public photograph "+name,"download unavailable")
+          (out/"matrix-results.json").write_text(json.dumps(records,indent=2,default=str))
+          print("QA TOTALS", {s:sum(r["status"]==s for r in records) for s in ("PASS","FAIL","SKIP")},flush=True)
+          assert not any(r["status"]=="FAIL" for r in records), "Compatibility failures"
+          assert all(real_fits) and len(photos)==2, "Required public data unavailable"
+          # Files for full browser tests; synthetic data explicitly labeled.
+          for i,b in enumerate(fits_frames):(data/("synthetic_light%d.fits"%i)).write_bytes(b)
+          (data/"synthetic_bias.fit").write_bytes(fitbytes(np.full((96,96),20,np.float32)))
+          (data/"synthetic_dark.fit").write_bytes(fitbytes(np.full((96,96),30,np.float32)))
+          (data/"synthetic_flat.fit").write_bytes(fitbytes(np.full((96,96),1000,np.float32)))
+          with zipfile.ZipFile(data/"synthetic_lights.zip","w") as z:
+              for i,b in enumerate(fits_frames):z.writestr("light%d.fits"%i,b)
+          
+          PY
+          python -u qa_engine.py
       - name: Verify core and natural photo quality
         run: |
           mkdir -p qa-results/inputs
           python -u - <<'PY'
-          import io, json, sys, zipfile, urllib.request, hashlib
+          import io, json, sys, zipfile, urllib.request, hashlib, os
           from pathlib import Path
           import numpy as np, cv2
           from astropy.io import fits
@@ -69,7 +261,7 @@ jobs:
           assert dep is None and np.array_equal(r.stack,rr.stack,equal_nan=True) and np.array_equal(r.enhanced,rr.enhanced,equal_nan=True)
           assert np.array_equal(e.decode(e.fits_bytes(r.stack,r.header,r.report),'out.fits')[0],r.stack,equal_nan=True)
           print('PASS public FITS scientific regression',flush=True)
-          rng=np.random.default_rng(54);clean,noise,_=field(rng,96,96,noise=2.)
+          rng=np.random.default_rng(54+int(os.environ['QA_ROUND']));clean,noise,_=field(rng,96,96,noise=2.)
           with zipfile.ZipFile(d/'synthetic_lights.zip','w') as z:
               for i in range(3):
                   b=io.BytesIO();fits.PrimaryHDU((clean+rng.normal(0,2,clean.shape)).astype('float32')).writeto(b);z.writestr('light%d.fits'%i,b.getvalue())
@@ -114,14 +306,21 @@ jobs:
                           btn=page.get_by_role('button',name='Process images',exact=False)
                           expect(btn).to_be_enabled(timeout=40000)
                           btn.click()
-                          page.get_by_text('Night-sky visual finish',exact=False).first.wait_for(timeout=90000)
+                          page.get_by_text('Completed ·',exact=False).first.wait_for(timeout=60000)
+                          page.get_by_text('Night-sky visual finish',exact=False).first.wait_for(timeout=30000)
                           page.get_by_text('Natural night-sky finish',exact=True).first.wait_for(timeout=30000)
                           if name.endswith('.jpg'):
                               expect(page.get_by_text('Single rendered photo: native exposure',exact=False)).to_be_visible()
                               page.get_by_role('tab',name='Download results').click()
                               page.get_by_text('Enhanced (visual)',exact=True).click()
+                              page.wait_for_timeout(1800)
+                              page.get_by_role('tab',name='Download results').click()
                               page.get_by_text('PNG (display image)',exact=True).click()
+                              page.wait_for_timeout(1800)
+                              page.get_by_role('tab',name='Download results').click()
                               page.get_by_role('button',name='Prepare selected download').click()
+                              page.wait_for_timeout(1800)
+                              page.get_by_role('tab',name='Download results').click()
                               download=page.get_by_role('button',name='Download TrueSky_V4_enhanced.png',exact=False)
                               expect(download).to_be_visible(timeout=30000)
                               with page.expect_download(timeout=30000) as e: download.click()
@@ -133,6 +332,8 @@ jobs:
                           else:
                               page.get_by_role('tab',name='Download results').click()
                               page.get_by_role('button',name='Prepare selected download').click()
+                              page.wait_for_timeout(1800)
+                              page.get_by_role('tab',name='Download results').click()
                               download=page.get_by_role('button',name='Download TrueSky_V4_calibrated_stack.fits',exact=False)
                               expect(download).to_be_visible(timeout=30000)
                               with page.expect_download(timeout=30000) as e: download.click()
@@ -145,6 +346,7 @@ jobs:
                           results.append({'name':name,'status':'FAIL','error':str(ex)[:1200]})
                           print('BROWSER FAIL',name,str(ex)[:1200],flush=True)
                           page.screenshot(path=str(p/(name+'-failure.png')))
+                          print('APP ALERTS',page.locator('[data-testid="stAlert"]').all_inner_texts(),flush=True)
                       finally:page.close()
                   browser.close()
           finally:
@@ -155,7 +357,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: natural-photo-audit
+          name: natural-photo-audit-round-${{ matrix.round }}
           path: |
             qa-results/*-results.json
             qa-results/streamlit.log
