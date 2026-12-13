@@ -1,0 +1,23 @@
+{
+  "status": "PASS",
+  "source": "40 synthetic exposures derived from the previously supplied processed M13 stack; not original raw archive. Array pipeline; no live browser upload.",
+  "frame_shape": [
+    3008,
+    3008
+  ],
+  "frames_used": 40,
+  "stacking": {
+    "rejected_samples": 79053,
+    "finite_samples": 361297396,
+    "tile_rows": 16
+  },
+  "trail_candidates": 3,
+  "peak_rss_mib": 1952.89,
+  "elapsed_seconds": 75.25,
+  "all_calibration_masters": true,
+  "alignment": true,
+  "gradient": true,
+  "trained_CNN": true,
+  "finite_stack_fraction": 1
+}
+
