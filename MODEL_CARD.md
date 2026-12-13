@@ -15,3 +15,7 @@ The default 65% strength was tested on 40 separately generated simulated sky fie
 ## Intended use and constraints
 
 Visual enhancement of registered astrophotography images. The unenhanced calibrated stack is available separately. Do not use neural output as a replacement for original observational data or for quantitative scientific measurements without independent validation. The model can suppress faint features, fail under mismatched noise/PSFs, bias flux, or introduce correlated residuals. Bright-source protection is conservative, not a proof of preservation. The UI allows zero AI strength. Training code and weights are included for audit; retraining requires PyTorch, but running the application does not.
+
+## Current TrueSky application behavior (December 2026)
+
+The bundled ONNX model and original astronomical processing engine are unchanged. The current root application uses conservative edge-aware photographic denoising, without the astronomical stretch or CNN, for a single rendered 8/16-bit photograph in its automatic profile. Telescope observations retain the original scientific pipeline, including the optional residual CNN. The separate visual-finish controls affect only display previews, not linear FITS data. See [current release validation](validation/current_release.json) and [repository layout](docs/REPOSITORY_LAYOUT.md) for evidence and the packaged model location.
