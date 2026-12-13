@@ -33,7 +33,8 @@ entry = apps[0]
 sys.path.insert(0, str(entry.parent))
 os.chdir(entry.parent)
 # Apply a narrow, verified UI/processing adapter to the immutable release.
-sys.path.insert(0, str(root))
+# The packaged engine must resolve before the root copy (which lacks models).
+sys.path[:] = [str(entry.parent), str(root)] + [p for p in sys.path if p not in (str(entry.parent), str(root))]
 import photo_quality as _photo_quality
 if hashlib.sha256(entry.read_bytes()).hexdigest() != "af08eb7b310d38b4789a0ef005b22bd4eccb829c6aa25327bb0dcb902e98c679":
     raise RuntimeError("Unexpected release app.py; photo adapter was not applied.")
