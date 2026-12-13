@@ -41,15 +41,26 @@ jobs:
               page.on('websocket',lambda w:print('WEBSOCKET',w.url[:200],flush=True))
               try:
                   page.goto(url,wait_until='domcontentloaded',timeout=35000)
-                  for i in range(12):
-                      text=page.locator('body').inner_text(timeout=5000)
-                      print('PAGE',i,page.title(),page.url,text[:250],flush=True)
-                      wake=page.get_by_role('button',name='Yes, get this app back up!',exact=False)
-                      if wake.count() and wake.first.is_visible():wake.first.click()
-                      if 'Processing workspace' in text:break
-                      page.wait_for_timeout(5000)
-                  assert 'Processing workspace' in page.locator('body').inner_text(), 'Public UI did not render in independent test browser'
-                  assert page.get_by_text('Automatic · recommended',exact=True).count(), 'Latest revision marker unavailable'
+                  app=None
+                  for i in range(15):
+                      for frame in page.frames:
+                          try:
+                              body=frame.locator('body').inner_text(timeout=2000)
+                              print('FRAME',i,frame.url,body[:300],flush=True)
+                              wake=frame.get_by_role('button',name='Yes, get this app back up!',exact=False)
+                              if wake.count() and wake.first.is_visible():wake.first.click()
+                              if 'Processing workspace' in body:
+                                  app=frame
+                                  break
+                          except Exception as e:print('FRAME_ERROR',str(e)[:200],flush=True)
+                      if app is not None:break
+                      page.wait_for_timeout(4000)
+                  if app is None:
+                      print('FRAME_TREE',[(f.url,f.name) for f in page.frames],flush=True)
+                      print('IFRAMES',page.locator('iframe').count(),flush=True)
+                      print('BODY_HTML',page.locator('body').inner_html()[:1500],flush=True)
+                  assert app is not None, 'Public UI did not render in any browser frame'
+                  assert app.get_by_text('Automatic · recommended',exact=True).count(), 'Latest revision marker unavailable'
                   print('PUBLIC_LATEST_UI_PASS',flush=True)
                   with tempfile.TemporaryDirectory() as d:
                       path=Path(d)/'synthetic-sky.jpg'
@@ -57,13 +68,13 @@ jobs:
                       a=np.uint8(np.clip(25+rng.normal(0,2,(160,192,3)),0,255))
                       a[35:38,45:48]=100; a[75:78,92:95]=150
                       Image.fromarray(a).save(path)
-                      page.get_by_text('Individual images',exact=True).click()
-                      uploader=page.get_by_test_id('stFileUploader').filter(has_text='Upload one or more images')
+                      app.get_by_text('Individual images',exact=True).click()
+                      uploader=app.get_by_test_id('stFileUploader').filter(has_text='Upload one or more images')
                       uploader.locator('input[type=file]').set_input_files(str(path),timeout=20000)
-                      page.get_by_role('button',name='Process images',exact=False).click(timeout=30000)
-                      page.get_by_text('Single rendered photo: native exposure',exact=False).wait_for(timeout=60000)
-                      page.get_by_text('Natural night-sky finish',exact=True).wait_for(timeout=20000)
-                      with page.expect_download(timeout=30000) as event:page.get_by_role('button',name='Download visual finish PNG').click()
+                      app.get_by_role('button',name='Process images',exact=False).click(timeout=30000)
+                      app.get_by_text('Single rendered photo: native exposure',exact=False).wait_for(timeout=60000)
+                      app.get_by_text('Natural night-sky finish',exact=True).wait_for(timeout=20000)
+                      with page.expect_download(timeout=30000) as event:app.get_by_role('button',name='Download visual finish PNG').click()
                       event.value.save_as(Path(d)/'out.png')
                       with Image.open(Path(d)/'out.png') as im:im.verify()
                       print('PUBLIC_END_TO_END_PASS',flush=True)
