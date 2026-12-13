@@ -1,0 +1,163 @@
+name: Natural photo regression and browser QA
+on:
+  push:
+    branches: [qa-natural-photo-20261213]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt playwright
+      - name: Verify core and natural photo quality
+        run: |
+          mkdir -p qa-results/inputs
+          python -u - <<'PY'
+          import io, json, sys, zipfile, urllib.request, hashlib
+          from pathlib import Path
+          import numpy as np, cv2
+          from astropy.io import fits
+          import photo_quality as pq
+          p=Path('qa-results'); d=p/'inputs'; release=p/'release'
+          with zipfile.ZipFile('TrueSky_AI_GitHub_Ready.zip') as z: z.extractall(release)
+          assert hashlib.sha256((release/'engine.py').read_bytes()).hexdigest()=='9af38d6f6ff63a7d8470c3c33c9814f7b4af059b82622a7a390fed04ab10a8d2'
+          assert hashlib.sha256((release/'app.py').read_bytes()).hexdigest()=='af08eb7b310d38b4789a0ef005b22bd4eccb829c6aa25327bb0dcb902e98c679'
+          sys.path.insert(0,str(release))
+          import engine as e
+          from self_test import run_tests,field
+          core=run_tests(); assert len(core)==11 and not any(isinstance(v,str) and v.startswith('SKIPPED') for v in core.values())
+          class Upload(io.BytesIO):
+              def __init__(self,b,n): super().__init__(b); self.name=n
+          def fetch(name,url):
+              with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'TrueSky-AI-QA/1.0'}),timeout=25) as r: raw=r.read(20*1024**2+1)
+              assert len(raw)<20*1024**2
+              (d/name).write_bytes(raw); print('PUBLIC',name,len(raw),flush=True)
+              return raw
+          photos={'phone.jpg':'https://upload.wikimedia.org/wikipedia/commons/thumb/9/93/Night_sky_with_stars.jpg/960px-Night_sky_with_stars.jpg','dslr.jpg':'https://upload.wikimedia.org/wikipedia/commons/thumb/e/ed/Milkyway_nightsky_longexposure_photography_%281%29_01.jpg/960px-Milkyway_nightsky_longexposure_photography_%281%29_01.jpg'}
+          records=[]
+          for name,url in photos.items():
+              raw=fetch(name,url)
+              original,depth=pq.decode_photo(raw,name,e)
+              r,dep=pq.process_input(e,None,[Upload(raw,name)],(None,None,None),({},{},{}),e.Options(color=pq.AUTO_COLOR),'Automatic · recommended')
+              assert depth==dep==255 and np.array_equal(original,r.stack)
+              assert r.report['photo_display']['automatic_natural_mode'] and np.max(np.abs(r.enhanced-r.stack))<=2.501
+              old=e.process([name],iter([(name,original,{},'photo')]),opt=e.Options(color='Automatic color'))
+              old_view=e.preview(old.enhanced,e.preview_levels(old.stack),maxdim=1250)
+              native=pq.natural_preview(original,depth)
+              new=pq.natural_preview(r.enhanced,depth)
+              old_dist=float(np.sqrt(np.mean((old_view.astype(np.float32)-native)**2)))
+              new_dist=float(np.sqrt(np.mean((new.astype(np.float32)-native)**2)))
+              assert new_dist<old_dist and new_dist<=2.6
+              png=pq.natural_png(r.enhanced,depth)
+              assert cv2.imdecode(np.frombuffer(png,np.uint8),-1).shape==original.shape
+              assert np.array_equal(e.decode(e.fits_bytes(r.stack,r.header,r.report),'out.fits')[0],r.stack)
+              records.append({'image':name,'old_native_rmse':old_dist,'new_native_rmse':new_dist})
+              print('PASS natural photo',records[-1],flush=True)
+          raw=fetch('HorseHead.fits','https://raw.githubusercontent.com/astropy/astropy-data/gh-pages/tutorials/FITS-images/HorseHead.fits')
+          r,dep=pq.process_input(e,None,[Upload(raw,'HorseHead.fits')],(None,None,None),({},{},{}),e.Options(color=pq.AUTO_COLOR),'Automatic · recommended')
+          rr=e.process(*e.iter_uploads(files=[Upload(raw,'HorseHead.fits')]),opt=e.Options(color=pq.MONO))
+          assert dep is None and np.array_equal(r.stack,rr.stack,equal_nan=True) and np.array_equal(r.enhanced,rr.enhanced,equal_nan=True)
+          assert np.array_equal(e.decode(e.fits_bytes(r.stack,r.header,r.report),'out.fits')[0],r.stack,equal_nan=True)
+          print('PASS public FITS scientific regression',flush=True)
+          rng=np.random.default_rng(54);clean,noise,_=field(rng,96,96,noise=2.)
+          with zipfile.ZipFile(d/'synthetic_lights.zip','w') as z:
+              for i in range(3):
+                  b=io.BytesIO();fits.PrimaryHDU((clean+rng.normal(0,2,clean.shape)).astype('float32')).writeto(b);z.writestr('light%d.fits'%i,b.getvalue())
+          for name,a in [('bias',20),('dark',30),('flat',1000)]:
+              fits.PrimaryHDU(np.full((96,96),a,np.float32)).writeto(d/('synthetic_'+name+'.fit'),overwrite=True)
+          (p/'engine-results.json').write_text(json.dumps({'core':core,'photo_tests':records,'fits_regression':True},indent=2))
+          PY
+      - name: Browser upload and download smoke tests
+        run: |
+          python -m playwright install chromium --with-deps
+          python -u - <<'PY'
+          import json,subprocess,sys,time,urllib.request
+          from pathlib import Path
+          import cv2,numpy as np
+          from playwright.sync_api import sync_playwright,expect
+          d=Path.cwd()/'qa-results'/'inputs';p=d.parent
+          server=subprocess.Popen([sys.executable,'-m','streamlit','run','app.py','--server.address=127.0.0.1','--server.port=8510','--server.headless=true'],stdout=open(p/'streamlit.log','w'),stderr=subprocess.STDOUT)
+          results=[]
+          try:
+              for _ in range(40):
+                  try: urllib.request.urlopen('http://127.0.0.1:8510/_stcore/health',timeout=2);break
+                  except: time.sleep(1)
+              with sync_playwright() as pw:
+                  browser=pw.chromium.launch(headless=True,args=['--no-sandbox'])
+                  for name in ['phone.jpg','dslr.jpg','HorseHead.fits','synthetic_lights.zip']:
+                      page=browser.new_page(accept_downloads=True,viewport={'width':1440,'height':1000})
+                      try:
+                          page.goto('http://127.0.0.1:8510',wait_until='domcontentloaded',timeout=40000)
+                          page.get_by_text('Processing workspace',exact=False).first.wait_for(timeout=40000)
+                          if name.endswith('.zip'):
+                              label='Upload ZIP containing LIGHT images'
+                          else:
+                              page.get_by_text('Individual images',exact=True).click()
+                              label='Upload one or more images'
+                          # Wait for rerun to replace ZIP uploader before setting files.
+                          uploader=page.get_by_test_id('stFileUploader').filter(has_text=label)
+                          expect(uploader).to_be_visible(timeout=30000)
+                          uploader.locator('input[type=file]').set_input_files(str(d/name))
+                          if name.endswith('.zip'):
+                              for master in ['BIAS','DARK','FLAT']:
+                                  page.get_by_test_id('stFileUploader').filter(has_text='Master '+master).locator('input[type=file]').set_input_files(str(d/('synthetic_'+master.lower()+'.fit')))
+                          btn=page.get_by_role('button',name='Process images',exact=False)
+                          expect(btn).to_be_enabled(timeout=40000)
+                          btn.click()
+                          page.get_by_text('Night-sky visual finish',exact=False).first.wait_for(timeout=90000)
+                          page.get_by_text('Natural night-sky finish',exact=True).first.wait_for(timeout=30000)
+                          if name.endswith('.jpg'):
+                              expect(page.get_by_text('Single rendered photo: native exposure',exact=False)).to_be_visible()
+                              page.get_by_role('tab',name='Download results').click()
+                              page.get_by_text('Enhanced (visual)',exact=True).click()
+                              page.get_by_text('PNG (display image)',exact=True).click()
+                              page.get_by_role('button',name='Prepare selected download').click()
+                              download=page.get_by_role('button',name='Download TrueSky_V4_enhanced.png',exact=False)
+                              expect(download).to_be_visible(timeout=30000)
+                              with page.expect_download(timeout=30000) as e: download.click()
+                              output=p/(name+'.png'); e.value.save_as(output)
+                              before=cv2.imread(str(d/name));after=cv2.imread(str(output))
+                              assert after.shape==before.shape
+                              dist=float(np.sqrt(np.mean((after.astype(np.float32)-before)**2)))
+                              assert dist<=2.6,dist
+                          else:
+                              page.get_by_role('tab',name='Download results').click()
+                              page.get_by_role('button',name='Prepare selected download').click()
+                              download=page.get_by_role('button',name='Download TrueSky_V4_calibrated_stack.fits',exact=False)
+                              expect(download).to_be_visible(timeout=30000)
+                              with page.expect_download(timeout=30000) as e: download.click()
+                              e.value.save_as(p/(name+'.fits'))
+                              from astropy.io import fits
+                              with fits.open(p/(name+'.fits')) as hdul: assert hdul[0].data.ndim in [2,3]
+                          results.append({'name':name,'status':'PASS'})
+                          print('BROWSER PASS',name,flush=True)
+                      except Exception as ex:
+                          results.append({'name':name,'status':'FAIL','error':str(ex)[:1200]})
+                          print('BROWSER FAIL',name,str(ex)[:1200],flush=True)
+                          page.screenshot(path=str(p/(name+'-failure.png')))
+                      finally:page.close()
+                  browser.close()
+          finally:
+              server.terminate(); (p/'browser-results.json').write_text(json.dumps(results,indent=2))
+          assert len(results)==4 and all(r['status']=='PASS' for r in results),results
+          PY
+      - name: Keep test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: natural-photo-audit
+          path: |
+            qa-results/*-results.json
+            qa-results/streamlit.log
+            qa-results/*-failure.png
+          retention-days: 7
