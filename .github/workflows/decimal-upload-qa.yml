@@ -1,0 +1,90 @@
+name: Exact decimal 500 MB upload qualification
+on:
+  push:
+    branches: [qa-final-production-20261213]
+    paths: ['.github/workflows/decimal-upload-qa.yml']
+permissions:
+  contents: read
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env:
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install original dependencies and browser
+        run: |
+          python -m pip install -r requirements.txt playwright
+          python -m playwright install chromium --with-deps
+          mkdir -p qa-results
+      - name: Test exact decimal 500 MB browser upload
+        run: |
+          python -u - <<'PY'
+          import os,sys,zipfile,subprocess,time,urllib.request,tempfile,json
+          from pathlib import Path
+          import numpy as np,cv2
+          from playwright.sync_api import sync_playwright,expect
+          root=Path.cwd();out=root/'qa-results'
+          target=500_000_000
+          with tempfile.TemporaryDirectory() as td:
+              td=Path(td);path=td/'exact-500MB.zip'
+              a=np.full((96,128,3),24,np.uint8);a[35:38,50:53]=120
+              ok,b=cv2.imencode('.png',a);assert ok
+              def make(pad):
+                  with zipfile.ZipFile(path,'w',compression=zipfile.ZIP_STORED) as arc:
+                      arc.writestr('sky.png',b.tobytes())
+                      with arc.open('padding.bin','w',force_zip64=True) as f:
+                          chunk=b'\0'*(1024**2)
+                          while pad:
+                              n=min(len(chunk),pad);f.write(chunk[:n]);pad-=n
+              make(0);overhead=path.stat().st_size;make(target-overhead)
+              assert path.stat().st_size==target
+              with zipfile.ZipFile(path) as z:assert z.getinfo('padding.bin').file_size>499_000_000
+              with (out/'large-streamlit.log').open('w') as log:
+                  server=subprocess.Popen([sys.executable,'-m','streamlit','run','app.py','--server.address=127.0.0.1','--server.port=8511','--server.headless=true'],stdout=log,stderr=subprocess.STDOUT)
+                  try:
+                      for _ in range(45):
+                          try:urllib.request.urlopen('http://127.0.0.1:8511/_stcore/health',timeout=2);break
+                          except Exception:time.sleep(1)
+                      with sync_playwright() as p:
+                          browser=p.chromium.launch(headless=True,args=['--no-sandbox'])
+                          page=browser.new_page(accept_downloads=True,viewport={'width':1440,'height':1000})
+                          try:
+                              page.on('response',lambda r:print('UPLOAD RESPONSE',r.status,r.url[:160],flush=True) if 'upload' in r.url or r.status>=400 else None)
+                              page.on('requestfailed',lambda r:print('REQUEST FAILED',r.url[:160],r.failure,flush=True))
+                              page.goto('http://127.0.0.1:8511',wait_until='domcontentloaded',timeout=30000)
+                              page.get_by_text('Processing workspace',exact=False).first.wait_for(timeout=30000)
+                              u=page.get_by_test_id('stFileUploader').filter(has_text='Upload ZIP containing LIGHT images')
+                              u.locator('input[type=file]').set_input_files(str(path),timeout=120000)
+                              btn=page.get_by_role('button',name='Process images',exact=False)
+                              expect(btn).to_be_enabled(timeout=120000)
+                              btn.click()
+                              page.get_by_text('Completed ·',exact=False).first.wait_for(timeout=60000)
+                              page.get_by_text('Single rendered photo: native exposure',exact=False).wait_for(timeout=20000)
+                              page.get_by_text('Natural night-sky finish',exact=True).wait_for(timeout=20000)
+                              with page.expect_download(timeout=30000) as d:page.get_by_role('button',name='Download visual finish PNG').click()
+                              file=td/'visual.png';d.value.save_as(file)
+                              assert cv2.imread(str(file)).shape[:2]==(96,128)
+                              print('PASS exact 500000000-byte browser ZIP upload, processing, PNG export (small sky image + inert padding; isolated runner)',flush=True)
+                              (out/'large-upload-results.json').write_text(json.dumps({'status':'PASS','archive_bytes':target,'real_image_pixels':[96,128],'environment':'isolated runner; not production'},indent=2))
+                          except Exception:
+                              page.screenshot(path=str(out/'large-failure.png'))
+                              print('APP ALERTS',page.locator('[data-testid="stAlert"]').all_inner_texts(),flush=True)
+                              raise
+                          finally:browser.close()
+                  finally:server.terminate();server.wait(timeout=20)
+          
+          PY
+      - name: Preserve test logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: decimal-upload-qa
+          path: qa-results/
+          retention-days: 7
